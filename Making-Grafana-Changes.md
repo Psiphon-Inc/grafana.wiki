@@ -1,3 +1,10 @@
+# Legend
+* [Building and running grafana](https://github.com/Psiphon-Inc/grafana/wiki/Making-Grafana-Changes#never-ran-grafana-before)
+* [Upgrading the grafana version](https://github.com/Psiphon-Inc/grafana/wiki/Making-Grafana-Changes#upgrading-the-grafana-version)
+* [Pushing an image](https://github.com/Psiphon-Inc/grafana/wiki/Making-Grafana-Changes#pushing-an-image)
+* [Deploying in a test environment](https://github.com/Psiphon-Inc/grafana/wiki/Making-Grafana-Changes#deploying-in-a-test-environment)
+
+
 ## Never ran grafana before?
 Yes, but I don't need to know the details. Use our own [grafana build script](https://github.com/Psiphon-Inc/pde/blob/master/grafana/deploy/grafana-build.sh). This build process clones a fresh grafana repo, checks out the configured branch (subject to change), symlinks the gopath, and builds a new docker image.
 
@@ -28,3 +35,17 @@ Your fresh grafana image should be in the repo "grafana/grafana" with the tag "d
 docker tag grafana/grafana:dev ${DOCKER_REGISTRY_URL}/${IMAGE_PATH}:${BRANCH}
 docker push ${DOCKER_REGISTRY_URL}/${IMAGE_PATH}:${BRANCH}
 ```
+
+
+## Deploying in a test environment
+1. Get your kubeconfig from ciphershare
+2. Put it somewhere local, the usual spot is `~/.kube/config` but anywhere is fine
+3. Run `export KUBECONFIG=/config/file/location`
+4. Clone [pde](https://github.com/Psiphon-Inc/pde)
+5. Copy https://github.com/Psiphon-Inc/pde/blob/master/grafana/deploy/04-grafana-psix.yml
+to a new file (i.e. `xx-grafana-test.yml`)
+6. Edit that new file to point at the image you want to test (~L62) and drop the first init container block (~L24-30) (that is just there for super safety so I don’t accidentally delete the grafana database when restarting pods, in this case the DB will not exist yet because it’s a new deployment, so that init container will throw an error and stop the deployment)
+7. Edit the “Ingress” spec in that same file to use your test environment instead of `psix.psiphon.io`
+8. Run `kubectl config use-context ${CONTEXT}`
+9. Run `kubectl apply -f xx-grafana-test.yml`
+10. check out your test environment's host, you should be able to login with whatever credentials you use for psix.ca
